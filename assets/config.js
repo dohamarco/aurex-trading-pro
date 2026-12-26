@@ -3,7 +3,7 @@
 window.AUREX = {
   videos: {
     tour: "",          // the full tour on the home page
-    start: "",         // Get started
+    start: "X5T45R71jJ0",         // Get started
     charts: "",        // Charts
     indicators: "",    // Indicators
     trading: "",       // Trading
