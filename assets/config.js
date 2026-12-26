@@ -6,7 +6,7 @@ window.AUREX = {
     start: "X5T45R71jJ0",         // Get started
     charts: "wJv9tshQID0",        // Charts
     indicators: "VzZzK6x-aFk",    // Indicators
-    trading: "",       // Trading
+    trading: "JeMnWLcDdfg",       // Trading
     manage: "",        // Managing trades
     protection: "",    // Protection
     practice: "",      // Practice
