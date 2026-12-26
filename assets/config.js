@@ -8,7 +8,7 @@ window.AUREX = {
     indicators: "VzZzK6x-aFk",    // Indicators
     trading: "JeMnWLcDdfg",       // Trading
     manage: "42HoyCzX4-4",        // Managing trades
-    protection: "",    // Protection
+    protection: "vmIS1HtvwYU",    // Protection
     practice: "",      // Practice
     tools: "",         // Tools
   },
