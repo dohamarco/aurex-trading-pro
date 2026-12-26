@@ -5,7 +5,12 @@ const tr = (en, ar) => (AR ? ar : en);
 
 /* language choice, remembered in this browser only */
 $$("[data-lang]").forEach(a => a.addEventListener("click", () => { try { localStorage.setItem("lang", a.dataset.lang); } catch (e) {} }));
-$(".nav a[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+/* phone menu: closes after a choice, a press outside, or Escape */
+const menu = $(".menu");
+if (menu) {
+  addEventListener("click", e => { if (menu.open && (!menu.contains(e.target) || e.target.closest("a"))) menu.open = false; });
+  addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; $("summary", menu).focus(); } });
+}
 
 let sayT;
 function say(text) {
@@ -23,44 +28,83 @@ $$("[data-support]").forEach(b => b.addEventListener("click", () => CFG.supportU
 $$("[data-copy]").forEach(b => b.addEventListener("click", () => copy($(b.dataset.copy).textContent.trim())));
 $$("[data-channel]").forEach(a => { if (CFG.channel) { a.href = CFG.channel; a.hidden = false; } });
 
+/* sends this page's address to another device */
+$$("[data-share]").forEach(b => b.addEventListener("click", async () => {
+  const url = location.href.split(/[?#]/)[0];
+  if (!navigator.share) return copy(url);
+  try { await navigator.share({ title: document.title, url }); } catch (e) { if (e.name !== "AbortError") copy(url); }
+}));
+
 /* videos: nothing is asked from YouTube before the visitor presses play */
 $$("[data-video]").forEach(box => {
   const id = CFG.videos[box.dataset.video];
   if (!/^[\w-]{11}$/.test(id || "")) return;
-  box.className = "video";
-  box.innerHTML = `<button type="button"><img alt=""><span><i></i><em style="font-style:normal"></em></span></button>`;
-  $("img", box).src = box.dataset.poster;
-  $("em", box).textContent = box.dataset.play;
-  const note = document.createElement("p");
-  note.className = "v-note"; note.textContent = box.dataset.note; box.after(note);
-  $("button", box).addEventListener("click", () => {
+  $("a", box).addEventListener("click", e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
     const f = document.createElement("iframe");
     f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&hl=${LANG}&cc_lang_pref=${LANG}`;
-    f.title = document.title; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+    f.title = box.dataset.title; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
     f.referrerPolicy = "strict-origin-when-cross-origin";
-    box.replaceChildren(f);
+    box.replaceChildren(f); f.focus();
   });
 });
 
-if (CFG.videos.tour) $$("[data-tour]").forEach(a => { a.hidden = false; });
-
-/* numbered pictures: a number and its text light up together */
+/* numbered pictures: a number and its text light up together, and a press brings the picture closer to that place.
+   On a phone the picture follows the text while the visitor scrolls. */
+const phone = matchMedia("(max-width: 960px)");
 $$(".screen").forEach(s => {
-  const pins = $$(".pin", s), boxes = $$(".box", s), rows = $$(".points li", s);
+  const pins = $$(".pin", s), boxes = $$(".box", s), rows = $$(".points li", s), inner = $(".shot-in", s), full = $(".full", s);
   if (!pins.length) return;
-  let locked = -1;
-  const show = i => [pins, boxes, rows].forEach(set => set.forEach(el => el.classList.toggle("on", +el.dataset.i === i)));
+  const side = s.classList.contains("side");
+  let at = -1;
+  const light = i => [pins, boxes, rows].forEach(set => set.forEach(el => el.classList.toggle("on", +el.dataset.i === i)));
+  const show = i => {
+    at = i; light(i);
+    const b = boxes.find(x => +x.dataset.i === i);
+    let z = 1, x = 0, y = 0;
+    if (b && !side) {
+      const [l, t, w, h] = ["left", "top", "width", "height"].map(k => parseFloat(b.style[k]));
+      z = Math.max(1, Math.min(phone.matches ? 3.6 : 2.3, 78 / w, 78 / h));
+      const keep = v => Math.max(0, Math.min(100 - 100 / z, v));
+      if (h > 40 && w < 20) { z = 2; x = keep(l + w / 2 - 25); y = keep(t - 4); }   // a tall strip: its top part, large enough to see
+      else { x = keep(l + w / 2 - 50 / z); y = keep(t + h / 2 - 50 / z); }
+    }
+    inner.style.setProperty("--z", z);
+    inner.style.transform = z > 1 ? `scale(${z}) translate(${-x}%, ${-y}%)` : "";
+    full.hidden = z === 1; inner.classList.toggle("near", z > 1);
+  };
   [...pins, ...rows].forEach(el => {
     const i = +el.dataset.i;
-    el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") show(i); });
-    el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") show(locked); });
+    el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") light(i); });
+    el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") light(at); });
     el.addEventListener("click", () => {
-      locked = locked === i ? -1 : i; show(locked);
-      const wide = $(".wide", s), pin = pins.find(p => +p.dataset.i === i);
-      if (wide && pin && wide.scrollWidth > wide.clientWidth) wide.scrollTo({ left: pin.offsetLeft - wide.clientWidth / 2, behavior: "smooth" });
+      const next = at === i ? -1 : i; show(next);
+      if (next >= 0 && phone.matches && !side && el.matches(".pin")) {   // brings the text to the reading line, where the scrolling would pick it too
+        hold = Date.now() + 1200;
+        const r = rows[i].getBoundingClientRect(), top = $(".top").offsetHeight + inner.parentNode.offsetHeight;
+        scrollBy(0, (r.top + r.bottom) / 2 - ((top + innerHeight) / 2 - 40));
+      }
     });
   });
-  pins.forEach(p => { p.addEventListener("focus", () => show(+p.dataset.i)); p.addEventListener("blur", () => show(locked)); });
+  full.addEventListener("click", () => { show(-1); hold = Infinity; });
+  let hold = 0;   // a press wins over the scrolling for a moment
+  if (side) return;
+  let wait = false;
+  addEventListener("scroll", () => {
+    if (wait || !phone.matches) return;
+    wait = true;
+    requestAnimationFrame(() => {
+      wait = false;
+      const list = rows[0].parentNode.getBoundingClientRect();
+      if (list.bottom < 0 || list.top > innerHeight) { hold = 0; return; }
+      if (Date.now() < hold) return;
+      const line = (inner.parentNode.getBoundingClientRect().bottom + innerHeight) / 2 - 40;
+      const now = list.top > line ? -1 : rows.findIndex(r => r.getBoundingClientRect().bottom >= line);
+      const i = now < 0 && list.top <= line ? rows.length - 1 : now;
+      if (i !== at) show(i);
+    });
+  }, { passive: true });
 });
 
 /* download page: version, notes and code come from the file the app itself reads */
@@ -77,7 +121,7 @@ if (dl) (async () => {
   btn.href = CFG.download;
   btn.removeAttribute("aria-disabled");
   if (!d) { state.textContent = ""; return; }
-  state.textContent = `${dl.dataset.ver} ${d.version} · ${Math.round(d.size / 1048576)} MB · ${dl.dataset.date} ${new Date(d.date + "T00:00:00").toLocaleDateString(AR ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+  state.textContent = `${dl.dataset.ver} ${d.version} · \u2066${Math.round(d.size / 1048576)} MB\u2069 · ${dl.dataset.date} ${new Date(d.date + "T00:00:00").toLocaleDateString(AR ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
   const notes = (d.notes[LANG] || []).length ? d.notes[LANG] : d.notes.en;
   if (notes.length) { $("#dlNew").hidden = false; $("#dlNew ul").replaceChildren(...notes.map(x => Object.assign(document.createElement("li"), { textContent: x }))); }
   $("#dlHash").textContent = d.sha256.toUpperCase();
