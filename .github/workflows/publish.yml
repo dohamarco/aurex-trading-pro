@@ -1,0 +1,37 @@
+name: Publish website
+# A site.zip added to the repository is unpacked into it, then the website is published.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack site.zip
+        run: |
+          if [ -f site.zip ]; then
+            rm -rf en ar assets index.html
+            unzip -q site.zip
+            rm site.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -qm "Update website"
+            git push -q
+          fi
+          mkdir _site
+          cp -r en ar assets index.html _site/
+      - uses: actions/upload-pages-artifact@v3
+      - id: pages
+        uses: actions/deploy-pages@v4
