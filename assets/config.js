@@ -12,7 +12,7 @@ window.AUREX = {
     practice: "",      // Practice
     tools: "",         // Tools
   },
-  channel: "",         // the YouTube channel, for example https://www.youtube.com/@name
+  channel: "https://www.youtube.com/@AurexAI_Pro",
   support: "@AurexAI_Support",
   supportUrl: "",      // the full link that opens a chat with support. While empty, the button copies the name
 
