@@ -10,7 +10,7 @@ window.AUREX = {
     manage: "42HoyCzX4-4",        // Managing trades
     protection: "vmIS1HtvwYU",    // Protection
     practice: "6Td2BVkqU6k",      // Practice
-    tools: "",         // Tools
+    tools: "x68rI-ZV04Q",         // Tools
   },
   channel: "https://www.youtube.com/@AurexAI_Pro",
   support: "@AurexAI_Support",
