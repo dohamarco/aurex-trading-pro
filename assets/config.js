@@ -2,7 +2,7 @@
    A YouTube link looks like https://www.youtube.com/watch?v=ABCDEFGHIJK. Put only the last part, ABCDEFGHIJK, between the quotes. */
 window.AUREX = {
   videos: {
-    tour: "",          // the full tour on the home page
+    tour: "dm6UC2zisbo",          // the full tour on the home page
     start: "X5T45R71jJ0",         // Get started
     charts: "wJv9tshQID0",        // Charts
     indicators: "VzZzK6x-aFk",    // Indicators
