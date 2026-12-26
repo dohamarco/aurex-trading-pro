@@ -5,7 +5,7 @@ window.AUREX = {
     tour: "",          // the full tour on the home page
     start: "X5T45R71jJ0",         // Get started
     charts: "wJv9tshQID0",        // Charts
-    indicators: "",    // Indicators
+    indicators: "VzZzK6x-aFk",    // Indicators
     trading: "",       // Trading
     manage: "",        // Managing trades
     protection: "",    // Protection
